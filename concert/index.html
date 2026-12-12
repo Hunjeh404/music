@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ko"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>롯데콘서트홀 · 3D 좌석뷰</title>
+<link rel="stylesheet" href="style.css">
+</head><body class="locked">
+<div id="gate">
+<div class="entry">
+<svg viewBox="0 0 44 40" fill="currentColor" aria-hidden="true"><path d="M2 5l4 2v23l-4-2zm6 4 4 2v22l-4-2zm6-3 4-2v32l-4-2zm6-4 4-2v38l-2 1-2-1zm6 2 4 2v28l-4 2zm6 7 4-2v22l-4 2zm6-4 4-2v23l-4 2z"/></svg>
+<h2>롯데콘서트홀</h2><div>3D 좌석뷰 · 관람 기록</div>
+<p id="message" role="status">로그인 상태를 확인하고 있습니다.</p>
+<button hidden class="primary" id="login">Google로 로그인</button><button hidden id="retry">다시 시도</button>
+</div>
+</div>
+<header>
+<div class="brand"><svg viewBox="0 0 44 40" fill="currentColor" aria-hidden="true"><path d="M2 5l4 2v23l-4-2zm6 4 4 2v22l-4-2zm6-3 4-2v32l-4-2zm6-4 4-2v38l-2 1-2-1zm6 2 4 2v28l-4 2zm6 7 4-2v22l-4 2zm6-4 4-2v23l-4 2z"/></svg><h1>롯데콘서트홀</h1><span>3D 좌석뷰</span></div>
+<nav><button id="logBtn" data-icon="book" aria-label="관람 기록">관람 기록</button><button id="mapBtn" data-icon="map">좌석 배치도</button><button id="helpBtn" data-icon="help" aria-label="이용 안내"><span>이용 안내</span></button><button id="full" data-icon="full" aria-label="전체 화면" title="전체 화면"></button></nav>
+</header>
+<main id="scene">
+<canvas id="view" tabindex="0" aria-label="3D 공연장. 좌석을 선택하고 휠이나 두 손가락으로 확대하세요."></canvas>
+<div class="vignette"></div><div id="markers"></div>
+<button id="areas" class="glass" aria-pressed="true" data-icon="layers">구역 표시<i></i></button>
+<div id="tag"><div><span data-icon="seat"></span><strong></strong></div><i></i></div>
+<div id="company">
+ <div id="members" role="group" aria-label="선택한 좌석"></div>
+ <button id="add" data-icon="plus" aria-label="일행 추가">일행 추가</button>
+ <button id="photo" data-icon="camera" aria-label="모아보기" title="모아보기">모아보기</button>
+</div><div id="hover"></div>
+<div class="tools">
+<button id="far" aria-label="공연장 전체 보기" data-tip="전체 보기" data-icon="fit"></button>
+<div><button id="plus" aria-label="확대" data-tip="확대" data-icon="plus"></button><button id="minus" aria-label="축소" data-tip="축소" data-icon="minus"></button></div>
+<button id="reset" aria-label="시점 초기화" data-tip="시점 초기화" data-icon="reset"></button>
+</div>
+<section class="dock">
+<div class="picker">
+<div class="choices">
+<label><select id="floor" aria-label="층"></select></label>
+<label><select id="zone" aria-label="구역"></select></label>
+<label><select id="row" aria-label="열"></select></label>
+<label><select id="num" aria-label="번호"></select></label>
+</div>
+<button class="primary" id="go" data-icon="eye">좌석에서 보기</button>
+</div>
+<div class="facts"><button id="status"><span data-icon="sight"></span><span id="result"></span><span data-icon="info"></span></button><button id="write" data-icon="book">기록하기</button><button data-icon="height" id="heightBtn"><span id="eyeText"></span></button></div>
+</section>
+<div id="toast" role="status"></div>
+<div id="loading">공연장을 불러오는 중입니다</div>
+</main>
+<dialog id="modal"><div class="heading"><h2 id="title"></h2><button id="close" aria-label="닫기" data-icon="x"></button></div><div id="body"></div></dialog>
+<script type="module" src="gate.js"></script></body></html>
