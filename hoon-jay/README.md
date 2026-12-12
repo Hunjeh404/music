@@ -6,6 +6,12 @@ Hoon-jay의 곡, 가사, 스타일 프롬프트와 음원을 정리하는 웹앱
 
 로컬에서 실행하려면 이 폴더에서 `npm ci`와 `npm run build`를 실행하고, 아래 **Local D1 migrations**의 마이그레이션 명령을 적용한 뒤 `npm start`를 실행합니다.
 
+## 배포 위치
+
+GitHub Pages의 `hoon-jay/index.html`은 Studio의 `/hoon-jay/`로 연결합니다. `npm run build:pages`의 `dist-pages/` 결과물을 Studio 저장소의 `public/hoon-jay/`에 배치합니다.
+
+Google 로그인은 Studio와 같은 Supabase 세션을 사용합니다. 새로 로그인할 때는 Studio의 기존 복귀 주소를 거쳐 음악 작업실로 돌아옵니다. `github-pages/schema.sql`에 열람·편집 권한 정책이 있으며, 실제 곡 정보와 계정 목록은 Supabase에 저장됩니다.
+
 ## Prerequisites
 
 - Node.js `>=22.13.0`
