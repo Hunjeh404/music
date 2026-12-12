@@ -31,7 +31,7 @@ async function start(){
    if(!error&&!data)leave()
   }
  });
- await import('./main.js');
+ await import('./main.js?v=solo1');
  el('gate').remove();document.body.classList.remove('locked');
 }
 start().catch(()=>explain('공연장을 불러오지 못했습니다. 다시 시도해 주세요.',true))

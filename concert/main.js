@@ -1,14 +1,13 @@
 import * as T from './three.js';
 import {seats,groups,label,risk} from './seats.js';
 import {build,check} from './hall.js';
-import {party} from './cast.js';
+import {createHoonjay} from './cast.js?v=solo1';
 import {journal} from './journal.js';
 import {client,logout} from './access.js';
 import {software} from './software.js';
 const $=id=>document.getElementById(id);
 const paths={
  book:'M3 4a2 2 0 0 1 2-2h14a1 1 0 0 1 1 1v18H5a2 2 0 0 1-2-2zM3 19a2 2 0 0 1 2-2h15M8 7h7M8 11h5',
- camera:'M4 6h3l2-3h6l2 3h3q2 0 2 2v11q0 2-2 2H4q-2 0-2-2V8q0-2 2-2M16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0',
  map:'M3 5 9 3l6 2 6-2v16l-6 2-6-2-6 2zM9 3v16m6-14v16',
  help:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M9 9a3 3 0 1 1 4 2.8q-1 .45-1 2.2m0 3v.1',
  info:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 11v6m0-10v.1',
@@ -54,61 +53,16 @@ function options(id,items,v,post){
  $(id).replaceChildren(...items.map(x=>new Option(typeof x==='string'&&x.startsWith('휠')?x:x+post,x)));
  $(id).value=v
 }
-let photo=false,first=true;
-const cast=party(scene,sel,update,say);
+const placeHoonjay=createHoonjay(scene,update,say);
 let records;
-function choose(s,mode='move'){
- const i=cast.find(sel),j=cast.find(s);
- if(j<0){
-  if(mode==='append'||mode==='pick'&&!first)cast.add(s);
-  else cast.list[i].seat=s
- }
- first=false;select(s)
-}
-function showPeople(){
- const bar=$('members');bar.replaceChildren();
- cast.list.forEach((p,i)=>{
-  const chip=document.createElement('div'),button=document.createElement('button');
-  chip.className='member'+(p.seat===sel?' chosen':'');
-  button.textContent=p.name+' '+(p.seat.w?p.seat.n:p.seat.n+'번');
-  button.title=p.name+' · '+label(p.seat);
-  button.setAttribute('aria-pressed',p.seat===sel);
-  button.onclick=()=>{first=false; select(p.seat);targetYaw=targetPitch=0;if(!photo&&goal<.9) setZoom(p.seat.z>14||abs(p.seat.x)>9?0:start,true)};
-  chip.append(button);
-  if(cast.list.length>1){
-   const remove=document.createElement('button');
-   remove.className='remove';remove.innerHTML=icon('x');remove.setAttribute('aria-label',p.name+' 좌석 빼기');
-   remove.onclick=()=>{cast.remove(i);select(p.seat===sel?cast.list[Math.max(0,i-1)].seat:sel)};
-   chip.append(remove)
-  }
-  bar.append(chip)
- });
- const chip=bar.querySelector('.chosen');if(chip)bar.scrollLeft=chip.offsetLeft-bar.offsetLeft-(bar.clientWidth-chip.offsetWidth)/2;
- $('add').title='가까운 빈 좌석에 일행 추가';
-}
-$('add').onclick=()=>{
- let next=seats.filter(p=>cast.find(p)<0&&p.f===sel.f&&p.g===sel.g&&p.w===sel.w).sort((a,b)=>{
-   let score=p=>abs(p.r-sel.r)*50+hypot(p.x-sel.x,p.z-sel.z)+(p.n<sel.n?.04:0);
-   return score(a)-score(b)
- })[0]||seats.find(p=>cast.find(p)<0);
- if(!next)return say('더 추가할 좌석이 없습니다.');
- choose(next,'append');if(!photo&&goal<.9&&sel.z>14)setZoom(0,true);
-};
-function cameraMode(enabled){
- photo=enabled;targetYaw=yaw=targetPitch=pitch=0;
- $('photo').setAttribute('aria-pressed',photo);
- $('photo').innerHTML=icon(photo?'fit':'camera')+(photo?'돌아가기':'모아보기');
- update()
-}
-$('photo').onclick=()=>cameraMode(!photo);
 function select(s){
  sel=s;
  options('floor',[1,2],s.f,'층');
  options('zone',['A','B','C','D','E','L','R','LP','P','RP'].filter(g=>groups[s.f+g]),s.g,'구역');
  options('row',Object.keys(groups[s.f+s.g]),s.r,'열');
  options('num',groups[s.f+s.g][s.r].map(p=>p.n),s.n,'번');
- $('tag').querySelector('strong').textContent=cast.list[cast.find(s)].name+' · '+label(s);
- showPeople();records?.badge();
+ $('tag').querySelector('strong').textContent='훈제 · '+label(s);
+ records?.badge();
  refresh();update()
 }
 for(let id of ['floor','zone','row','num'])$(id).onchange=()=>{
@@ -116,13 +70,13 @@ for(let id of ['floor','zone','row','num'])$(id).onchange=()=>{
  if(!groups[f+g])g='C';
  let rows=groups[f+g],line=rows[$('row').value]||Object.values(rows)[0];
  let s=line.find(p=>p.n==$('num').value)||line[Math.floor(line.length/2)];
- choose(s);targetYaw=targetPitch=0;
+ select(s);targetYaw=targetPitch=0;
  if(goal<.8&&(s.z>14||W/H<.95&&abs(s.x)>8))goal=0;
  else if(goal<.8&&(s.g==='L'||s.g==='R'))goal=.19;
  else if(goal<.8&&s.z<17)goal=start
 };
-function setZoom(z,center=false){if(photo)cameraMode(false);goal=clamp(z);if(center||goal===0){targetYaw=targetPitch=0}update()}
-$('go').onclick=()=>setZoom(!photo&&goal>.91?start:1,true);
+function setZoom(z,center=false){goal=clamp(z);if(center||goal===0){targetYaw=targetPitch=0}update()}
+$('go').onclick=()=>setZoom(goal>.91?start:1,true);
 $('far').onclick=()=>setZoom(0,true);
 $('plus').onclick=()=>setZoom(goal+.115);
 $('minus').onclick=()=>setZoom(goal-.115);
@@ -136,7 +90,7 @@ for(let k in groups){
  s=center[Math.floor(center.length/2)];
  if(k==='2L'||k==='2R')s=center.find(p=>p.n===(k==='2L'?5:30));
  let el=document.createElement('button');el.className='zone';el.textContent=g;el.title=s.f+'층 '+g+'구역';el.setAttribute('aria-label',el.title);
- el.onclick=()=>{choose(s);setZoom(.59,true)};
+ el.onclick=()=>{select(s);setZoom(.59,true)};
  $('markers').append(el);tags.push({el,s})
 }
 const v=new V();
@@ -202,44 +156,32 @@ function draw(active){
  cam.lookAt(pos.x-sin(hAngle)*cos(vAngle),pos.y-sin(vAngle),pos.z-cos(hAngle)*cos(vAngle));
  cam.fov=mix(mix(56,small?65:51,k),small?84:59,q);
  cam.updateProjectionMatrix();cam.projectionMatrix.elements[9]=-mix(clamp(pad/H-.03,.125,.42),small?.115:clamp((670-H)*.00058,0,.28),k)*(1-q)-q*(small?.19:.09);
- if(photo){
-  const side=new V(cos(sel.a),0,sin(sel.a)),front=new V(sin(sel.a),0,-cos(sel.a));
-  const delta=s=>new V(s.x-sel.x,0,s.z-sel.z);
-  let nearby=cast.list.filter(p=>p.seat.f===sel.f&&p.seat.g===sel.g&&p.seat.r===sel.r&&delta(p.seat).length()<3.4);
-  const offsets=nearby.map(p=>delta(p.seat).dot(side)),left=min(...offsets),right=max(...offsets);
-  let half=(right-left)/2,center=new V(sel.x,sel.y+.916,sel.z).addScaledVector(side,(left+right)/2);
-  let dist=max(1.33,(half+.388)/(aspect*.35));
-  let elevation=clamp(.31+pitch,.11,1.23),turn=yaw;
-  cam.position.copy(center).addScaledVector(front,cos(turn)*cos(elevation)*dist).addScaledVector(side,sin(turn)*cos(elevation)*dist);
-  cam.position.y+=sin(elevation)*dist;
-  cam.lookAt(center);cam.fov=41;cam.updateProjectionMatrix();cam.projectionMatrix.elements[9]=-(small?.12:.075)
- }
  cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();cam.updateMatrixWorld();
- roof.visible=cam.position.y<13.85&&(zoom>.53||photo);
- const under=!photo&&sel.f===1&&(sel.z>21||abs(sel.x)>13)&&zoom>.45&&cam.position.y>6.01;
+ roof.visible=cam.position.y<13.85&&zoom>.53;
+ const under=sel.f===1&&(sel.z>21||abs(sel.x)>13)&&zoom>.45&&cam.position.y>6.01;
  balcony.visible=!under;chairs.count=under?1538:2036;
- cast.pose(sel,zoom,under,photo,cam);
+ placeHoonjay(sel,zoom);
  render(scene,cam,W,H,active);
  $('scene').classList.toggle('over',zoom<.15);
  let [x,y,d]=screen(sel,1.48),cut=H-document.querySelector('.dock').offsetHeight-(W<=690?12:25);
- let good=!photo&&zoom<.815&&d<1&&d>-1&&y>72&&y<cut&&x>6&&x<W-6;
+ let good=zoom<.815&&d<1&&d>-1&&y>72&&y<cut&&x>6&&x<W-6;
  $('tag').style.setProperty('--offset',(clamp(x,96,W-96)-x)+'px');
  position($('tag'),x,y,good);if(good)$('tag').style.display='block';
  const occupied=[];
  for(let {el,s} of tags){
  let [X,Y,Z]=screen(s,1.24);
- let show=!photo&&showZones&&zoom<.57&&Z>0&&Z<1&&X>22&&X<W-22&&Y>24&&Y<cut-16&&
+ let show=showZones&&zoom<.57&&Z>0&&Z<1&&X>22&&X<W-22&&Y>24&&Y<cut-16&&
  !(s.g===sel.g&&s.f===sel.f)&&!(s.f===2&&zoom>.20)&&!(X<W*.5&&X<167&&Y<78)&&!(X>W-79&&abs(Y-H*.5)<133&&!(W<=690&&zoom<.15))&&
  !(good&&abs(X-x)<113&&abs(Y-y+43)<60)&&!occupied.some(([x,y])=>abs(x-X)<47&&abs(y-Y)<36);
  position(el,X,Y,show);
  if(show){occupied.push([X,Y]);el.textContent=zoom<.2?s.f+'F '+s.g:s.g}
  }
- if(lastMode!==(!photo&&goal>.91)){
- lastMode=!photo&&goal>.91;$('go').innerHTML=lastMode?icon('fit')+'공연장 보기':icon('eye')+'좌석에서 보기'
+ if(lastMode!==(goal>.91)){
+ lastMode=goal>.91;$('go').innerHTML=lastMode?icon('fit')+'공연장 보기':icon('eye')+'좌석에서 보기'
  }
- $('areas').style.display=photo||zoom>.64?'none':'flex';
+ $('areas').style.display=zoom>.64?'none':'flex';
  points=[];
- if(photo){for(const {seat:s} of cast.list){let [x,y,z]=screen(s,1);if(z>0&&z<1)points.push([x,y,s,z])}}else if(zoom<.98)for(let s of seats){
+ if(zoom<.98)for(let s of seats){
  if(under&&s.f===2)continue;
  let [a,b,c]=screen(s,s.w?.1:.8);
  if(a>=0&&a<=W&&b>=0&&b<=H&&c>0&&c<1)points.push([a,b,s,c])
@@ -263,7 +205,7 @@ function size(){
 new ResizeObserver(size).observe(canvas);size();select(sel);
 function pick(e){
  let {left,top}=canvas.getBoundingClientRect(),x=e.clientX-left,y=e.clientY-top;
- let best=photo?85:e.pointerType==='touch'?24:12,s=null;
+ let best=e.pointerType==='touch'?24:12,s=null;
  for(let [u,v,p,z] of points){
   let d=hypot(x-u,y-v);
   if(d<best){best=d;s=p}
@@ -301,7 +243,7 @@ canvas.onpointermove=e=>{
 };
 canvas.onpointerup=e=>{
  fingers.delete(e.pointerId);canvas.style.cursor='grab';
- if(!drag&&e.button===0){let s=pick(e);if(s){choose(s,'pick');if(!photo&&goal>.6)setZoom(.53,true);else if(!photo&&W/H<.95&&abs(s.x)>8)setZoom(0,true)}}
+ if(!drag&&e.button===0){let s=pick(e);if(s){select(s);if(goal>.6)setZoom(.53,true);else if(W/H<.95&&abs(s.x)>8)setZoom(0,true)}}
 };
 canvas.onpointercancel=e=>{drag=true;fingers.delete(e.pointerId)};
 canvas.onpointerleave=()=>$('hover').style.display='none';
@@ -324,8 +266,7 @@ $('close').onclick=()=>modal.close();
 modal.addEventListener('click',e=>{if(e.target===modal&&e.target.getBoundingClientRect().left>e.clientX||e.target===modal&&e.target.getBoundingClientRect().right<e.clientX||e.target===modal&&(e.clientY<modal.getBoundingClientRect().top||e.clientY>modal.getBoundingClientRect().bottom))modal.close()});
 const source='<small>참고 자료 · <a target="_blank" rel="noopener" href="https://www.bucheonphil.or.kr/front/M0000063/content/view.do">부천시립예술단 좌석배치도</a> · <a target="_blank" rel="noopener" href="https://partner.lotteconcerthall.com/Down/Board/202604/202604/2026_%EB%8C%80%EA%B4%80%EA%B7%9C%EC%95%BD_251217_1.pdf#page=30">롯데콘서트홀 대관규약 30~31쪽</a> · <a target="_blank" rel="noopener" href="https://nol.yanolja.com/ticket/products/24011176">공연 예매 시 안전바 안내</a></small>';
 $('helpBtn').onclick=()=>dialog('3D 좌석뷰 이용 안내',
- '<p><strong>좌석 선택</strong><br>의자를 클릭하거나 탭하세요. 하단에서 층·구역·열·번호를 차례로 고르거나 좌석 배치도에서 찾을 수도 있습니다.</p>'+
- '<p><strong>일행</strong><br>첫 좌석을 정한 뒤 빈 의자를 더 누르거나 일행 추가로 옆자리를 채우세요. 이름을 누르면 그 자리로 이동합니다. 하단의 좌석번호로 현재 일행의 자리를 옮길 수 있습니다. 모아보기에서는 같은 열의 가까운 일행을 정면에서 봅니다.</p>'+
+ '<p><strong>좌석 선택</strong><br>의자를 클릭하거나 탭하면 훈제가 그 자리로 이동합니다. 하단에서 층·구역·열·번호를 차례로 고르거나 좌석 배치도에서 찾을 수도 있습니다.</p>'+
  '<p><strong>관람 기록</strong><br>기록하기에서 현재 좌석에 날짜, 공연명, 메모를 남기세요. 두 계정이 함께 보는 기록입니다.</p>'+
  '<p><strong>시점 이동</strong><br>마우스 오른쪽 버튼을 누른 채 끌거나 손가락 하나로 드래그하세요. 객석에서는 고개를 돌려 주변을 볼 수 있습니다.</p>'+
  '<p><strong>확대와 축소</strong><br>휠을 위로 돌리거나 두 손가락을 벌리면 선택한 좌석에 가까워집니다. 끝까지 축소하면 1층과 2층이 함께 보입니다.</p>'+
@@ -374,7 +315,7 @@ $('mapBtn').onclick=()=>{
   ctx.fillStyle='#7c5642';ctx.textAlign='center';ctx.font='bold 24px sans-serif';ctx.fillText('무대',353,354);
   let current=seats.filter(p=>p.f===f);
   for(let p of current){
-   ctx.fillStyle=cast.find(p)>=0?'#d02244':records?.has(p)?'#008678':p.w?'#417685':p.g===s.g&&f===s.f?'#9e1e3c':'#ad9688';
+   ctx.fillStyle=records?.has(p)?'#008678':p.w?'#417685':p.g===s.g&&f===s.f?'#9e1e3c':'#ad9688';
    ctx.beginPath();ctx.arc(p.u,p.v,p.w?5.6:3.55,0,2*PI);ctx.fill();
    if(k>=2.25){ctx.fillStyle='#fff';ctx.font='4px sans-serif';ctx.fillText(p.n,p.u,p.v+1.4)}
   }
@@ -417,10 +358,10 @@ $('mapBtn').onclick=()=>{
    if(dist<d){s=p;d=dist}
   }paint()
  };
- $('mapChoose').onclick=()=>{choose(s,"pick");modal.close();setZoom(s.z>14||W/H<.95&&abs(s.x)>8?0:start,true)};
+ $('mapChoose').onclick=()=>{select(s);modal.close();setZoom(s.z>14||W/H<.95&&abs(s.x)>8?0:start,true)};
  let observer=new ResizeObserver(paint);observer.observe(canvas);
  modal.addEventListener('close',()=>observer.disconnect(),{once:true});paint()
 }
 
-records=journal({client,logout,dialog,modal,say,current:()=>sel,openSeat:s=>{choose(s);setZoom(s.z>14||abs(s.x)>9?0:start,true)}});
+records=journal({client,logout,dialog,modal,say,current:()=>sel,openSeat:s=>{select(s);setZoom(s.z>14||abs(s.x)>9?0:start,true)}});
 records.badge();
